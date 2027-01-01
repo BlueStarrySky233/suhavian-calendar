@@ -1,0 +1,1628 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>苏哈维历 · Suhavian Calendar</title>
+<style>
+:root {
+  --bg: #f7f5f0;
+  --surface: #fffdf9;
+  --surface-alt: #f2efe7;
+  --surface-hover: #f9f6ee;
+  --ink: #22231e;
+  --ink-secondary: #5a5c53;
+  --muted: #84857a;
+  --line: #e6e2d8;
+  --line-strong: #d5cfc2;
+
+  /* Semantic accents */
+  --gold: #b8872e;
+  --gold-bright: #d6a51d;
+  --gold-soft: #f6eedb;
+  --teal: #168477;
+  --teal-dark: #106359;
+  --teal-soft: #e0f2ef;
+  --blue: #496fae;
+  --blue-soft: #e7eef9;
+  --red: #c9786d;
+  --red-dark: #943d34;
+  --red-soft: #f6e1de;
+
+  --topbar-h: 58px;
+  --sidebar-w: 270px;
+  --inspector-w: 320px;
+  --radius: 10px;
+  --radius-sm: 7px;
+  --shadow-lg: 0 20px 50px rgba(34, 35, 30, 0.14), 0 2px 8px rgba(34, 35, 30, 0.06);
+  --shadow-sm: 0 1px 2px rgba(34, 35, 30, 0.06);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+/* App Shell */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* Topbar */
+.topbar {
+  height: var(--topbar-h);
+  flex: 0 0 var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  z-index: 30;
+}
+.topbar-left, .topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.topbar-left { flex: 1 1 auto; }
+.topbar-right { flex: 0 0 auto; }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px;
+  margin-right: 2px;
+  border-right: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #f6eedb;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: -0.02em;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.brand-text strong { font-size: 13px; letter-spacing: -0.01em; }
+.brand-text span { font-size: 10px; color: var(--gold); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-secondary);
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+  flex: 0 0 auto;
+}
+.icon-btn:hover { background: var(--surface-alt); color: var(--ink); }
+.icon-btn.active { background: var(--surface-alt); color: var(--ink); border-color: var(--line); }
+
+.btn {
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.btn:hover { background: var(--surface-hover); border-color: var(--line-strong); }
+.btn.primary { background: var(--ink); color: #fffdf9; border-color: var(--ink); }
+.btn.primary:hover { background: #33352e; }
+.btn-sm { height: 28px; padding: 0 9px; font-size: 12px; }
+
+.nav-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.month-heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-left: 4px;
+}
+.month-heading h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.month-heading .meta {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-alt);
+}
+.segmented button {
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+}
+.segmented button:hover { color: var(--ink); }
+.segmented button.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Workspace */
+.workspace {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Left Sidebar */
+.sidebar {
+  width: var(--sidebar-w);
+  flex: 0 0 var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 14px;
+  gap: 16px;
+  transition: margin-left 0.2s ease, transform 0.2s ease;
+  z-index: 20;
+}
+.app.sidebar-collapsed .sidebar {
+  margin-left: calc(var(--sidebar-w) * -1);
+}
+
+.side-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+/* Mini Calendar */
+.mini-cal {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+}
+.mini-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.mini-cal-title { font-size: 12px; font-weight: 700; }
+.mini-weekdays, .mini-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.mini-weekdays span {
+  font-size: 10px;
+  color: var(--muted);
+  padding: 2px 0;
+}
+.mini-day {
+  aspect-ratio: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--ink-secondary);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  position: relative;
+}
+.mini-day:hover { background: var(--line); color: var(--ink); }
+.mini-day.empty { pointer-events: none; }
+.mini-day.today { font-weight: 800; color: var(--teal-dark); box-shadow: inset 0 0 0 1px var(--teal); }
+.mini-day.selected { background: var(--ink); color: #fffdf9; font-weight: 700; }
+.mini-day.has-dot::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+}
+
+/* Quick Jump */
+.quick-jumps { display: flex; flex-direction: column; gap: 6px; }
+.jump-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  text-align: left;
+  transition: border-color 0.14s, background 0.14s;
+}
+.jump-btn:hover { background: var(--surface-hover); border-color: var(--gold); }
+.jump-btn span:first-child { display: inline-flex; align-items: center; gap: 7px; font-weight: 550; }
+.jump-btn small { color: var(--muted); font-size: 11px; }
+
+/* Legend */
+.legend-list { display: flex; flex-direction: column; gap: 7px; }
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 10px;
+}
+.swatch.gold { background: var(--gold-bright); }
+.swatch.red { background: var(--red); }
+.swatch.teal { background: var(--teal); }
+.swatch.blue { background: var(--blue); }
+
+/* Main Calendar Grid */
+.main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+}
+.weekdays-bar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  flex: 0 0 auto;
+}
+.weekday-cell {
+  padding: 8px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  text-align: left;
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.weekday-cell:last-child { border-right: 0; }
+.weekday-cell.weekend { color: var(--muted); }
+
+.grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(84px, 1fr);
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--line);
+  gap: 1px;
+}
+
+.day-cell {
+  border: 0;
+  background: var(--surface);
+  padding: 7px 8px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  transition: background 0.12s;
+  outline: none;
+}
+.day-cell:hover { background: var(--surface-hover); }
+.day-cell.empty {
+  background: #f5f2eb;
+  pointer-events: none;
+}
+.day-cell.selected {
+  background: var(--gold-soft);
+  box-shadow: inset 0 0 0 2px var(--gold);
+  z-index: 2;
+}
+.day-cell.jupiter-new-year-day {
+  background: rgba(214, 165, 29, 0.11);
+}
+.day-cell.jupiter-new-year-day.selected {
+  background: rgba(214, 165, 29, 0.19);
+  box-shadow: inset 0 0 0 2px var(--gold-bright);
+}
+.day-cell.monakaj-day:not(.selected) {
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
+
+.day-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.date-main {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.day-cell.today .date-main {
+  background: var(--teal);
+  color: #fff;
+}
+.day-cell.monakaj-day .date-main { color: var(--red-dark); }
+.day-cell.today.monakaj-day .date-main { background: var(--red); color: #fff; }
+.day-cell.jupiter-new-year-day .date-main { color: #8c640d; }
+.day-cell.today.jupiter-new-year-day .date-main { background: var(--gold-bright); color: #fff; }
+
+.date-secondary {
+  font-size: 10px;
+  font-style: italic;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.day-events {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  overflow: hidden;
+}
+.pill-tag {
+  display: block;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pill-tag.jupiter { background: var(--gold-bright); color: #fff; font-weight: 750; }
+.pill-tag.jupiter::before { content: "✦ "; font-size: 9px; }
+.pill-tag.monakaj { background: var(--red-soft); color: var(--red-dark); box-shadow: inset 0 0 0 1px rgba(148, 61, 52, 0.14); }
+.pill-tag.seed{background:#e8f2df;color:#456d35;border:1px solid #b9d3a6}
+.pill-tag.node { background: var(--teal-soft); color: var(--teal-dark); box-shadow: inset 0 0 0 1px rgba(16, 99, 89, 0.12); }
+.pill-tag.node .node-suhavian { display: none; }
+@media (min-width: 1120px) {
+  .pill-tag.node .node-suhavian { display: inline; font-weight: 500; opacity: 0.8; margin-left: 3px; }
+}
+.pill-tag.moon.new-moon { background: #dce8ff; color: #244b91; }
+.pill-tag.moon.first-quarter { background: #b9d0ff; color: #183f83; }
+.pill-tag.moon.full-moon { background: #789de0; color: #102d62; }
+.pill-tag.moon.last-quarter { background: #496fae; color: #fff; }
+
+/* Right Inspector Panel */
+.inspector {
+  width: var(--inspector-w);
+  flex: 0 0 var(--inspector-w);
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 16px;
+  gap: 16px;
+  transition: margin-right 0.2s ease, transform 0.2s ease;
+  z-index: 20;
+}
+.app.inspector-collapsed .inspector {
+  margin-right: calc(var(--inspector-w) * -1);
+}
+
+.hero-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.hero-greg { font-size: 20px; font-weight: 750; letter-spacing: -0.02em; }
+.hero-week { font-size: 12px; color: var(--ink-secondary); margin-top: 2px; }
+.hero-divider { height: 1px; background: var(--line); margin: 11px 0; }
+.badge-su {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: #7c5816;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+.hero-su { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; margin-top: 6px; color: var(--ink); }
+.hero-su-full { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+.inspector-section {
+  display: flex;
+  flex-direction: column;
+}
+.kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.kv:last-child { border-bottom: 0; }
+.kv span:first-child { color: var(--muted); flex: 0 0 auto; }
+.kv strong { text-align: right; color: var(--ink); font-weight: 600; word-break: break-word; }
+
+.moon-viz {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+}
+.moon-viz svg { flex: 0 0 42px; width: 42px; height: 42px; }
+.moon-viz-text { min-width: 0; }
+.moon-viz-text strong { display: block; font-size: 13px; }
+.moon-viz-text small { color: var(--muted); font-size: 11px; }
+
+.note-small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 6px 0 0;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(25, 25, 20, 0.42);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+.modal {
+  width: min(680px, 100%);
+  max-height: 86dvh;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal.modal-sm { width: min(440px, 100%); }
+.modal.modal-lg { width: min(860px, 100%); }
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.modal-body {
+  padding: 18px;
+  overflow-y: auto;
+}
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 12px; color: var(--ink-secondary); font-weight: 600; margin-bottom: 6px; }
+.form-group input, .form-group select {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* Nodes Grid in Modal */
+.nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.node-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  background: var(--bg);
+}
+.node-card.active {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+.node-card b { display: block; font-size: 12px; }
+.node-card .zh { font-size: 13px; font-weight: 700; color: var(--gold); margin: 2px 0; }
+.node-card.active .zh { color: var(--teal-dark); }
+.node-card small { display: block; font-size: 11px; color: var(--muted); line-height: 1.4; }
+.node-pill {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.rules-list { font-size: 13px; color: var(--ink-secondary); line-height: 1.65; }
+.rules-list p { margin: 0 0 10px; }
+.rules-list b { color: var(--ink); }
+
+/* Mobile Toast */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  box-shadow: var(--shadow-lg);
+  z-index: 200;
+  max-width: 90vw;
+  text-align: center;
+}
+
+/* Mobile backdrop for drawers */
+.drawer-backdrop {
+  display: none;
+  position: fixed;
+  inset: var(--topbar-h) 0 0 0;
+  background: rgba(25, 25, 20, 0.35);
+  z-index: 15;
+}
+
+@media (max-width: 1060px) {
+  .brand-text { display: none; }
+  .brand { padding-right: 6px; }
+  .inspector {
+    position: fixed;
+    top: var(--topbar-h);
+    right: 0;
+    bottom: 0;
+    box-shadow: var(--shadow-lg);
+    margin-right: 0 !important;
+    transform: translateX(0);
+  }
+  .app.inspector-collapsed .inspector {
+    transform: translateX(100%);
+  }
+  .app:not(.inspector-collapsed) .drawer-backdrop.inspector-bd { display: block; }
+}
+@media (max-width: 820px) {
+  .sidebar {
+    position: fixed;
+    top: var(--topbar-h);
+    left: 0;
+    bottom: 0;
+    box-shadow: var(--shadow-lg);
+    margin-left: 0 !important;
+    transform: translateX(0);
+  }
+  .app.sidebar-collapsed .sidebar {
+    transform: translateX(-100%);
+  }
+  .app:not(.sidebar-collapsed) .drawer-backdrop.sidebar-bd { display: block; }
+  .nodes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lang-seg { display: none; }
+}
+@media (max-width: 560px) {
+  .topbar { padding: 0 8px; gap: 6px; }
+  .btn-text-hide-sm { display: none; }
+  .month-heading .meta { display: none; }
+  .grid { grid-auto-rows: minmax(70px, 1fr); }
+  .day-cell { padding: 4px; }
+  .date-main { font-size: 13px; min-width: 21px; height: 21px; }
+  .date-secondary { font-size: 9px; }
+  .pill-tag { font-size: 9px; padding: 1px 3px; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn active" id="toggleSidebarBtn" title="切换侧边栏" aria-label="切换侧边栏">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+      </button>
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div class="brand-text">
+          <strong>苏哈维历</strong>
+          <span>Suhavian</span>
+        </div>
+      </div>
+      <button class="btn" id="todayBtn">今天</button>
+      <div class="nav-arrows">
+        <button class="icon-btn" id="prevBtn" title="上一个月 (PageUp)" aria-label="上一个月">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="icon-btn" id="nextBtn" title="下一个月 (PageDown)" aria-label="下一个月">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+      <div class="month-heading">
+        <h1 id="monthTitle">—</h1>
+        <div class="meta" id="monthMeta">—</div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="segmented" role="group" aria-label="日历模式">
+        <button id="suhavianModeBtn" aria-pressed="false">苏哈维历</button>
+        <button id="gregorianModeBtn" class="active" aria-pressed="true">公历</button>
+      </div>
+      <div class="segmented lang-seg" role="group" aria-label="历法显示语言">
+        <button id="weekdayLangSu" aria-pressed="false">苏</button>
+        <button id="weekdayLangZh" aria-pressed="false">中</button>
+        <button id="weekdayLangBi" class="active" aria-pressed="true">双语</button>
+      </div>
+      <button class="btn" id="openNodesBtn" title="16个 Xedepäjte 阳节">
+        <span class="btn-text-hide-sm">16阳节</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <button class="icon-btn" id="openRulesBtn" title="历法规则与待定项目" aria-label="历法规则">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </button>
+      <button class="icon-btn" id="openSettingsBtn" title="时区设置" aria-label="时区设置">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="icon-btn active" id="toggleInspectorBtn" title="切换详情面板" aria-label="切换详情面板">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="mini-cal">
+        <div class="mini-cal-head">
+          <span class="mini-cal-title" id="miniTitle">—</span>
+          <div class="nav-arrows">
+            <button class="icon-btn" style="width:24px;height:24px" id="miniPrevBtn" aria-label="上月">‹</button>
+            <button class="icon-btn" style="width:24px;height:24px" id="miniNextBtn" aria-label="下月">›</button>
+          </div>
+        </div>
+        <div class="mini-weekdays">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+        <div class="mini-days" id="miniDays"></div>
+      </div>
+
+      <div>
+        <h3 class="side-section-title">快速跳转</h3>
+        <div class="quick-jumps">
+          <button class="jump-btn" id="jumpTodayBtn">
+            <span><i class="swatch teal"></i> 回到今天</span>
+            <small id="jumpTodayHint">—</small>
+          </button>
+          <button class="jump-btn" id="jumpNextJupiterBtn">
+            <span><i class="swatch gold"></i> <span id="jumpJupiterLabel">下次星轮节</span></span>
+            <small id="jumpJupiterHint">计算中</small>
+          </button>
+          <button class="jump-btn" id="jumpNextMonakajBtn">
+            <span><i class="swatch red"></i> <span id="jumpMonakajLabel">下次归元节</span></span>
+            <small id="jumpMonakajHint">—</small>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="side-section-title">历法与天文图例</h3>
+        <div class="legend-list" id="legendList">
+          <div class="legend-item"><i class="swatch gold"></i> <span id="legendJupiter">Utapmohocika · 星轮节（木星冲日）</span></div>
+          <div class="legend-item"><i class="swatch red"></i> <span id="legendMonakaj">Monakaj · 归元节（一期一日）</span><div class="legend-item"><span class="legend-dot seed"></span><span id="legendSeed">Efeafeşicjet · 播种节</span></div></div>
+          <div class="legend-item"><i class="swatch teal"></i> <span id="legendNode">Xedepäjte · 阳节（16节气）</span></div>
+          <div class="legend-item"><i class="swatch blue"></i> <span id="legendMoon">月相节点 · 旬起点（朔弦望）</span></div>
+        </div>
+      </div>
+
+      <div style="margin-top:auto">
+        <div class="note-small" id="sidebarTzHint">时区：—</div>
+        <div class="note-small">快捷键：←↑↓→ 选日 · PgUp/PgDn 翻月</div>
+      </div>
+    </aside>
+
+    <div class="drawer-backdrop sidebar-bd" id="sidebarBackdrop"></div>
+
+    <!-- Main Calendar -->
+    <main class="main">
+      <div class="weekdays-bar" id="weekdays"></div>
+      <div class="grid" id="days"></div>
+    </main>
+
+    <div class="drawer-backdrop inspector-bd" id="inspectorBackdrop"></div>
+
+    <!-- Right Inspector -->
+    <aside class="inspector" id="inspector">
+      <div class="hero-card">
+        <div class="hero-greg" id="selectedGregorian">—</div>
+        <div class="hero-week" id="weekdayLabel">—</div>
+        <div class="hero-divider"></div>
+        <span class="badge-su">苏哈维历</span>
+        <div class="hero-su" id="selectedSuhavian">—</div>
+        <div class="hero-su-full" id="cycleLabel">—</div>
+      </div>
+
+      <section class="inspector-section">
+        <h3 class="side-section-title">历法元数据</h3>
+        <div class="kv"><span>年份类型</span><strong id="yearType">—</strong></div>
+        <div class="kv"><span>本年日序</span><strong id="dayOfYear">—</strong></div>
+        <div class="kv"><span>本期长度</span><strong id="monthLength">—</strong></div>
+        <div class="kv"><span>星期</span><strong id="weekdayValue">—</strong></div>
+        <div class="kv"><span>旬期</span><strong id="lunarFortnight">计算中</strong></div>
+      </section>
+
+      <section class="inspector-section">
+        <h3 class="side-section-title">天文状态</h3>
+        <div class="moon-viz">
+          <svg id="moonSvg" viewBox="0 0 42 42" aria-label="月相示意">
+            <circle cx="21" cy="21" r="18" fill="#2f3b52" stroke="#d5cfc2" stroke-width="1"/>
+            <path id="moonLitPath" fill="#f7f2df" d=""/>
+          </svg>
+          <div class="moon-viz-text">
+            <strong id="moonPhaseTitle">计算中</strong>
+            <small id="moonPhaseDetail">—</small>
+          </div>
+        </div>
+        <div class="kv"><span id="solarNodeLabel">Xedepäjte · 阳节</span><strong id="solarNode">—</strong></div>
+        <div class="kv"><span>下一月相节点</span><strong id="moonNextEvent">—</strong></div>
+        <div class="kv"><span>所选日节庆</span><strong id="jupiterSelectedStatus">检查中</strong></div>
+        <div class="kv"><span>下一次木星冲日</span><strong id="jupiterNextDate">计算中</strong></div>
+        <div class="kv"><span>对应苏哈维日期</span><strong id="jupiterNextSuhavian">计算中</strong></div>
+        <p class="note-small" id="jupiterEngineStatus">正在加载 Astronomy Engine……</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="settingsModal" hidden>
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-head">
+      <h2 id="settingsModalTitle">时区设置</h2>
+      <button class="icon-btn" data-close-modal="settingsModal" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="timezoneMode">时区模式</label>
+        <select id="timezoneMode">
+          <option value="auto">自动跟随设备时区</option>
+          <option value="capital">苏哈维首都时间（UTC+08:00）</option>
+          <option value="custom">手动输入 IANA 时区</option>
+        </select>
+      </div>
+      <div class="form-group" id="customTimezoneWrap" hidden>
+        <label for="customTimezone">IANA 时区名称</label>
+        <input id="customTimezone" placeholder="例如 Asia/Shanghai 或 America/Los_Angeles">
+      </div>
+      <div class="note-small" id="timezoneStatus">—</div>
+      <div class="form-actions">
+        <button class="btn" data-close-modal="settingsModal">取消</button>
+        <button class="btn primary" id="applyTimezone">应用设置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 16 Solar Nodes Modal -->
+<div class="modal-backdrop" id="nodesModal" hidden>
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="nodesModalTitle">
+    <div class="modal-head">
+      <h2 id="nodesModalTitle">16个 Xedepäjte（阳节）</h2>
+      <button class="icon-btn" data-close-modal="nodesModal" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="nodes-grid" id="nodeList"></div>
+      <p class="note-small" style="margin-top:12px">名称采用现有设定。各地自然表现与生产时令不同；地方解释资料尚未录入。阳节使用 Astronomy Engine 的太阳视黄经计算；以当地日期中点的太阳黄经确定当日节点。</p>
+    </div>
+  </div>
+</div>
+
+<!-- Rules Modal -->
+<div class="modal-backdrop" id="rulesModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+    <div class="modal-head">
+      <h2 id="rulesModalTitle">历法规则与待定项目</h2>
+      <button class="icon-btn" data-close-modal="rulesModal" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body rules-list">
+      <p><b>已采用：</b>基准日 1893-12-26；11年周期；前10年各399天，第11年393天；每第11个周期的第11年392天（特别校正年）；每年20期；前19期各20天；第二十期普通年19天、校正年13天、特别校正年12天。校正计数自基准日起连续计算，不随20周期名称循环重置。</p>
+      <p><b>时区：</b>默认设备时区，可手动切换。首都标准时区固定为 UTC+08:00（IANA：Etc/GMT-8）。</p>
+      <p><b>纪年：</b>周期名称、正式纪年表达尚未确定，页面暂不显示连续数字年份。</p>
+      <p><b>Jaso期：</b>20个月的正式名称尚未确定，暂以“第N月”显示。</p>
+      <p><b>月相旬：</b>使用 Astronomy Engine 搜索朔、上弦、望、下弦的实际天文时刻。事件发生的当地日期整天作为新旬第一日；旬与Jaso期、七日星期独立运行。</p>
+      <p><b>新年与元旦：</b>星轮节（Utapmohocika）在木星实际冲日举行；它不重置历法年月日、年份或校正轮次。历法年份仍按算术规则在第一月第一日转换。1893-12-26是首个计算周期第一年一月一日的固定基准（元旦），不是星轮节日期。</p>
+      <p><b>基准锚点说明：</b>当前 Demo 将 1893-12-26 作为固定的历法民用日期锚点。其历史时刻与原始参考时区仍待确认。</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js" onerror="window.astronomyEngineLoadError=true"></script>
+<script>
+"use strict";
+
+/* ===== 原有苏哈维历核心常数与算法（完整保留） ===== */
+const EPOCH = "1893-12-26";
+const CYCLE_DAYS = 4383;
+const NORMAL_YEAR = 399;
+const LEAP_YEAR = 393;
+const SUPER_CYCLE_DAYS = 48212;
+function cycleStart(cycle){return cycle*CYCLE_DAYS-Math.floor(cycle/11);}
+function yearLengthFor(cycle,year){return year!==11?NORMAL_YEAR:(positiveMod(cycle,11)===10?392:LEAP_YEAR);}
+
+const NODE_NAMES = [
+ "Čočevaunojnet","Eżamapapon","Bužekučakas","Pokożumoxo",
+ "Žimäjvužotut","Takożupaužo","Tovażajcaža","Outotjajta",
+ "Väjibunojnet","Tijapotaput","Uxejčoženen","Fexumicocikat",
+ "Obežotut","Somadatumal","Şičatasuxut","Čočevajvax"
+];
+const NODE_ZH = [
+ "春衡", "春苏", "花繁", "草刈",
+ "昼极", "夏丰", "谷盈", "牧兴",
+ "秋衡", "秋凉", "迎冬", "初雪",
+ "夜极", "寒深", "春汛", "春萌"
+];
+const NODE_NOTES_ZH = [
+ "昼夜相近，春意由此舒展。",
+ "春气渐入原野，万物从沉睡中苏醒。",
+ "花木次第吐蕊，草木生机渐盛。",
+ "牧草丰茂，适宜收割与贮备。",
+ "白昼行至一年之极，日光充盈。",
+ "夏日作物渐熟，收获时节渐近。",
+ "谷物收成入仓，为来日积蓄丰足。",
+ "畜群繁衍、放牧与迁转成为生活重心。",
+ "昼夜再度相近，秋意由此展开。",
+ "暑气渐退，清凉一日日加深。",
+ "寒季的脚步渐近，人们开始整备过冬。",
+ "雪花初至，天地渐披素色。",
+ "黑夜行至一年之极，静候日光回转。",
+ "寒意深入原野，霜色渐染山川。",
+ "冰雪消退，溪流复苏，春水开始流动。",
+ "春意初萌，新一轮生长即将开始。"
+];
+const WEEKDAYS = [
+  "Žimetemasun","Žimoumataut","Žimoutotejat","Žimetoväj",
+  "Žimetovaża","Žimecesxe","Žimexöpo"
+];
+const WEEKDAY_ZH = ["星期一","星期二","星期三","星期四","星期五","星期六","星期日"];
+
+const MOON_PHASES = [
+  {angle:0, name:"朔", short:"朔", stage:"第一旬", suName:"udacitijal", stageClass:"new-moon"},
+  {angle:90, name:"上弦", short:"上弦", stage:"第二旬", suName:"udojkożk", stageClass:"first-quarter"},
+  {angle:180, name:"望", short:"望", stage:"第三旬", suName:"udokočoxolet", stageClass:"full-moon"},
+  {angle:270, name:"下弦", short:"下弦", stage:"第四旬", suName:"udažepol", stageClass:"last-quarter"}
+];
+const MOON_PHASE_NAMES = ["朔","娥眉月","上弦","盈凸月","望","亏凸月","下弦","残月"];
+
+const MONTH_NAMES = [
+  "Jasoşan","Jasokëm","Jasotäx","Jasopöš","Jasoveš",
+  "Jasočug","Jasomox","Jasożot","Jasoxiš","Jasodup",
+  "Jasoşandup","Jasokëmdup","Jasotäxadup","Jasopöšadup","Jasovešadup",
+  "Jasočugadup","Jasomoxadup","Jasożotadup","Jasoxišadup","Jasokëmput"
+];
+const SUHAVIAN_NUMBER_WORDS = [
+  "şan","këm","täx","pöš","veš","čug","mox","żot","xiš","dup",
+  "şandup","këmdup","täxadup","pöšadup","vešadup","čugadup",
+  "moxadup","żotadup","xišadup","këmput"
+];
+const SUHAVIAN_YEAR_NAMES = SUHAVIAN_NUMBER_WORDS.slice(0, 11).map(n => "Auşi" + n);
+const SUHAVIAN_EPOCH_NAMES = SUHAVIAN_NUMBER_WORDS.map(n => "Auşižotu" + n);
+const CHINESE_YEAR_NAMES = [
+  "甲年","乙年","丙年","丁年","戊年","己年",
+  "庚年","辛年","壬年","癸年","闰年"
+];
+const CHINESE_EPOCH_NAMES = [
+  "甲子周期","乙丑周期","丙寅周期","丁卯周期","戊辰周期",
+  "己巳周期","庚午周期","辛未周期","壬申周期","癸酉周期",
+  "甲戌周期","乙亥周期","丙子周期","丁丑周期","戊寅周期",
+  "己卯周期","庚辰周期","辛巳周期","壬午周期","癸未周期"
+];
+const CHINESE_MONTH_NAMES = [
+  "第一期","第二期","第三期","第四期","第五期","第六期","第七期","第八期","第九期","第十期",
+  "第十一期","第十二期","第十三期","第十四期","第十五期","第十六期","第十七期","第十八期","第十九期","第二十期"
+];
+
+const CAPITAL_TIMEZONE = "Etc/GMT-8"; // Fixed UTC+08:00; IANA Etc/GMT signs are reversed.
+let selectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+let timezoneMode = "auto";
+let selectedDate = todayInZone(selectedTimezone);
+let displayMonth = {y: selectedDate.y, m: selectedDate.m};
+let calendarMode = "gregorian";
+let calendarLanguage = "bilingual";
+let visibleJupiterEvents = [];
+let visibleMoonEvents = [];
+let nextJupiterCache = null;
+
+function parseDate(s){const [y,m,d]=s.split("-").map(Number);return {y,m,d};}
+function dateString(o){return `${String(o.y).padStart(4,"0")}-${String(o.m).padStart(2,"0")}-${String(o.d).padStart(2,"0")}`;}
+function dayNumber(o){return Math.floor(Date.UTC(o.y,o.m-1,o.d)/86400000);}
+function fromDayNumber(n){const x=new Date(n*86400000);return {y:x.getUTCFullYear(),m:x.getUTCMonth()+1,d:x.getUTCDate()};}
+function addDays(o,n){return fromDayNumber(dayNumber(o)+n);}
+function floorDiv(a,b){return Math.floor(a/b);}
+function positiveMod(a,b){return ((a%b)+b)%b;}
+
+function toSuhavian(date){
+  const D=dayNumber(date)-dayNumber(parseDate(EPOCH));
+  const block=floorDiv(D,SUPER_CYCLE_DAYS);
+  const cycle=block*11+Math.min(10,floorDiv(positiveMod(D,SUPER_CYCLE_DAYS),CYCLE_DAYS));
+  const r=D-cycleStart(cycle);
+  const yearIndex = r < 10*NORMAL_YEAR ? floorDiv(r,NORMAL_YEAR) : 10;
+  const dayOfYear = r - (yearIndex===10 ? 10*NORMAL_YEAR : yearIndex*NORMAL_YEAR);
+  const monthIndex = dayOfYear < 380 ? floorDiv(dayOfYear,20) : 19;
+  const day = dayOfYear - monthIndex*20 + 1;
+  const yearLength=yearLengthFor(cycle,yearIndex+1);
+  const monthLength=monthLengthFor(cycle,yearIndex+1,monthIndex+1);
+  return {cycle,yearIndex:yearIndex+1,month:monthIndex+1,day,dayOfYear:dayOfYear+1,
+          yearLength,monthLength,
+          yearType:yearLength===392?"特别校正年":yearLength===393?"校正年":"普通年"};
+}
+function fromSuhavian(cycle,year,month,day){
+  if(!Number.isInteger(cycle)||!Number.isInteger(year)||year<1||year>11||!Number.isInteger(month)||month<1||month>20) throw new Error("日期参数无效");
+  const monthLength=monthLengthFor(cycle,year,month);
+  if(!Number.isInteger(day)||day<1||day>monthLength) throw new Error("该Jaso期不存在此日期");
+  const priorYears=(year-1)*NORMAL_YEAR;
+  const priorMonths=(month-1)*20;
+  return fromDayNumber(dayNumber(parseDate(EPOCH))+cycleStart(cycle)+priorYears+priorMonths+day-1);
+}
+function monthLengthFor(cycle,year,month){return month<20 ? 20 : yearLengthFor(cycle,year)-380;}
+function shiftSuhavianMonth(s,delta){
+  let absoluteMonth=s.cycle*220+(s.yearIndex-1)*20+(s.month-1)+delta;
+  const cycle=floorDiv(absoluteMonth,220);
+  const inCycle=positiveMod(absoluteMonth,220);
+  return {cycle,year:floorDiv(inCycle,20)+1,month:positiveMod(inCycle,20)+1};
+}
+
+function partsInZone(date,zone){
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+  const p={};for(const x of parts)if(x.type!=="literal")p[x.type]=x.value;
+  return {y:+p.year,m:+p.month,d:+p.day};
+}
+function todayInZone(zone){return partsInZone(new Date(),zone);}
+function formatGregorian(o,zone){
+  const dt=new Date(Date.UTC(o.y,o.m-1,o.d,12));
+  return new Intl.DateTimeFormat("zh-CN",{timeZone:zone,year:"numeric",month:"long",day:"numeric"}).format(dt);
+}
+function weekday(o){return (new Date(Date.UTC(o.y,o.m-1,o.d)).getUTCDay()+6)%7;}
+function daysInGregorianMonth(y,m){return new Date(Date.UTC(y,m,0)).getUTCDate();}
+function addMonth(y,m,delta){const z=new Date(Date.UTC(y,m-1+delta,1));return {y:z.getUTCFullYear(),m:z.getUTCMonth()+1};}
+
+function languagePair(su,zh){
+  if(calendarLanguage==="suhavian") return su;
+  if(calendarLanguage==="chinese") return zh;
+  return `${su} / ${zh}`;
+}
+function weekdayLabelFor(i){return languagePair(WEEKDAYS[i],WEEKDAY_ZH[i]);}
+function moonPhaseLabel(phase){return phase ? languagePair(phase.suName||phase.name||"—", phase.name||"—") : "—";}
+function yearName(n){return languagePair(SUHAVIAN_YEAR_NAMES[n-1]||`Auşi ${n}`, CHINESE_YEAR_NAMES[n-1]||`第${n}年`);}
+function epochName(cycle){const i=positiveMod(cycle,20);return languagePair(SUHAVIAN_EPOCH_NAMES[i]||`Auşižotu ${i+1}`, CHINESE_EPOCH_NAMES[i]||`第${i+1}周期`);}
+function monthName(n){return languagePair(MONTH_NAMES[n-1]||`Jaso${n}`, CHINESE_MONTH_NAMES[n-1]||`第${n}期`);}
+function shortSuhavianDate(s){return `${positiveMod(s.cycle,20)+1}/${s.yearIndex}-${s.month}/${s.day}`;}
+function fullSuhavianDate(s){return `${epochName(s.cycle)} · ${yearName(s.yearIndex)} · ${monthName(s.month)} · ${s.day}日`;}
+
+/* ===== 天文计算 ===== */
+const moonEventCache = new Map();
+function localDateBoundary(date, zone){
+  const target=Date.UTC(date.y,date.m-1,date.d,0,0,0);
+  let guess=target;
+  for(let i=0;i<4;i++){
+    const parts=new Intl.DateTimeFormat("en-GB",{
+      timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",
+      hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"
+    }).formatToParts(new Date(guess));
+    const v={}; for(const p of parts) if(p.type!=="literal") v[p.type]=Number(p.value);
+    const delta=target-Date.UTC(v.year,v.month-1,v.day,v.hour,v.minute,v.second);
+    guess+=delta;
+    if(Math.abs(delta)<1000) break;
+  }
+  return new Date(guess);
+}
+function localDateMidpoint(date, zone){
+  const a=localDateBoundary(date,zone), b=localDateBoundary(addDays(date,1),zone);
+  return new Date(a.getTime()+(b.getTime()-a.getTime())/2);
+}
+function moonEventSearch(targetAngle, start, limitDays){
+  if(!window.Astronomy || !Astronomy.SearchMoonPhase) throw new Error("Astronomy Engine 尚未加载");
+  const result=Astronomy.SearchMoonPhase(targetAngle,start,limitDays);
+  return result ? result.date : null;
+}
+function moonEventsForRange(startDate,endDate,zone=selectedTimezone){
+  if(!window.Astronomy || !Astronomy.SearchMoonPhase) return [];
+  const key=`${dateString(startDate)}|${dateString(endDate)}|${zone}`;
+  if(moonEventCache.has(key)) return moonEventCache.get(key);
+  const lower=localDateBoundary(addDays(startDate,-1),zone).getTime();
+  const upper=localDateBoundary(addDays(endDate,1),zone).getTime();
+  const events=[];
+  for(const phase of MOON_PHASES){
+    let cursor=new Date(lower-35*86400000);
+    for(let i=0;i<4;i++){
+      const instant=moonEventSearch(phase.angle,cursor,40);
+      if(!instant || instant.getTime()>=upper) break;
+      const localDate=partsInZone(instant,zone);
+      if(dayNumber(localDate)>=dayNumber(startDate) && dayNumber(localDate)<=dayNumber(endDate)){
+        events.push({...phase,instant,localDate,localKey:dateString(localDate)});
+      }
+      cursor=new Date(instant.getTime()+1000);
+    }
+  }
+  events.sort((a,b)=>a.instant-b.instant);
+  moonEventCache.set(key,events);
+  return events;
+}
+function lunarInfoForDate(date,zone=selectedTimezone){
+  if(!window.Astronomy || !Astronomy.SearchMoonPhase || !Astronomy.MoonPhase){
+    return {error:"Astronomy Engine 未加载",stage:"暂不可用",phaseName:"暂不可用",illumination:null,angle:null,next:null,last:null};
+  }
+  const endOfLocalDate=localDateBoundary(addDays(date,1),zone);
+  const lastEvents=[], nextEvents=[];
+  for(const phase of MOON_PHASES){
+    const prev=moonEventSearch(phase.angle,new Date(endOfLocalDate.getTime()+1000),-40);
+    const next=moonEventSearch(phase.angle,new Date(endOfLocalDate.getTime()+1000),40);
+    if(prev){const l=partsInZone(prev,zone);lastEvents.push({...phase,instant:prev,localDate:l,localKey:dateString(l)});}
+    if(next){const l=partsInZone(next,zone);nextEvents.push({...phase,instant:next,localDate:l,localKey:dateString(l)});}
+  }
+  lastEvents.sort((a,b)=>b.instant-a.instant);
+  nextEvents.sort((a,b)=>a.instant-b.instant);
+  const last=lastEvents[0]||null, next=nextEvents[0]||null;
+  const angle=Astronomy.MoonPhase(localDateMidpoint(date,zone));
+  const phaseIndex=Math.floor((angle+22.5)/45)%8;
+  const illumination=(1-Math.cos(angle*Math.PI/180))/2;
+  return {angle,illumination,phaseName:MOON_PHASE_NAMES[phaseIndex],stage:last?last.stage:"暂不可用",stageSu:last?last.suName:"暂不可用",last,next};
+}
+function renderMoonSvg(angle){
+  const path=document.getElementById("moonLitPath");
+  if(angle===null || angle===undefined){path.setAttribute("d","");return;}
+  const r=18, cx=21, cy=21;
+  const a=positiveMod(angle,360);
+  const rad=a*Math.PI/180;
+  const k=Math.cos(rad); // 1 = new, 0 = quarter, -1 = full
+  const rx=Math.abs(k)*r;
+  const isWaxing=a<=180;
+  // Right half lit when waxing, left half lit when waning
+  const sweepOuter=isWaxing?1:0;
+  const sweepInner=(isWaxing ? (k>0?0:1) : (k>0?1:0));
+  const d=`M ${cx} ${cy-r} A ${r} ${r} 0 0 ${sweepOuter} ${cx} ${cy+r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepInner} ${cx} ${cy-r} Z`;
+  path.setAttribute("d",d);
+}
+
+function solarLongitude(date){
+  if(!window.Astronomy || !Astronomy.SunPosition)
+    throw new Error("Astronomy Engine 的太阳位置模块尚未加载");
+  const instant=localDateMidpoint(date,selectedTimezone);
+  const position=Astronomy.SunPosition(instant);
+  if(!position || !Number.isFinite(position.elon))
+    throw new Error("Astronomy Engine 未返回有效的太阳黄经");
+  return positiveMod(position.elon,360);
+}
+function solarNode(date){
+  const lon=solarLongitude(date);
+  return {idx:Math.floor(lon/22.5)%16,lon};
+}
+function solarNodeEvent(date){const t=solarNode(date),y=solarNode(addDays(date,-1));return t.idx!==y.idx?t.idx:null;}
+
+const jupiterEventCache = new Map();
+function searchNextJupiterOpposition(afterDate=new Date()){
+  if(!window.Astronomy || !Astronomy.SearchRelativeLongitude) throw new Error("Astronomy Engine 尚未加载。请检查网络连接。");
+  return Astronomy.SearchRelativeLongitude(Astronomy.Body.Jupiter,0,afterDate).date;
+}
+function jupiterEventsForRange(startDate,endDate,zone=selectedTimezone){
+  if(!window.Astronomy || !Astronomy.SearchRelativeLongitude) return [];
+  const key=`${dateString(startDate)}|${dateString(endDate)}|${zone}`;
+  if(jupiterEventCache.has(key)) return jupiterEventCache.get(key);
+  const startUtc=Date.UTC(startDate.y,startDate.m-1,startDate.d);
+  const endUtc=Date.UTC(endDate.y,endDate.m-1,endDate.d)+2*86400000;
+  let cursor=new Date(startUtc-430*86400000);
+  const events=[];
+  for(let i=0;i<5;i++){
+    const ev=searchNextJupiterOpposition(cursor);
+    if(ev.getTime()>=endUtc) break;
+    const local=partsInZone(ev,zone);
+    if(dayNumber(local)>=dayNumber(startDate)&&dayNumber(local)<=dayNumber(endDate)){
+      events.push({instant:ev,localDate:local,localKey:dateString(local)});
+    }
+    cursor=new Date(ev.getTime()+1000);
+  }
+  jupiterEventCache.set(key,events);
+  return events;
+}
+function nextMonakajAfter(date){
+  const s=toSuhavian(date);
+  let targetCycle=s.cycle, targetYear=s.yearIndex+1;
+  if(targetYear>11){targetYear=1;targetCycle++;}
+  return fromSuhavian(targetCycle,targetYear,1,1);
+}
+function visibleCalendarRange(){
+  if(calendarMode==="suhavian"){
+    const s=toSuhavian(selectedDate);
+    return {
+      start:fromSuhavian(s.cycle,s.yearIndex,s.month,1),
+      end:fromSuhavian(s.cycle,s.yearIndex,s.month,monthLengthFor(s.cycle,s.yearIndex,s.month))
+    };
+  }
+  return {start:{y:displayMonth.y,m:displayMonth.m,d:1},end:{y:displayMonth.y,m:displayMonth.m,d:daysInGregorianMonth(displayMonth.y,displayMonth.m)}};
+}
+function isJupiterNewYear(date,events){return events.some(i=>i.localKey===dateString(date));}
+function isMonakaj(su){return su.month===1 && su.day===1;}
+function formatEventDateTime(date,zone){
+  return new Intl.DateTimeFormat("zh-CN",{
+    timeZone:zone,year:"numeric",month:"short",day:"numeric",
+    hour:"2-digit",minute:"2-digit",hour12:false,timeZoneName:"short"
+  }).format(date);
+}
+function showToast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.hidden=false;
+  clearTimeout(showToast._timer);
+  showToast._timer=setTimeout(()=>{t.hidden=true;},2800);
+}
+
+/* ===== 渲染函数 ===== */
+function festivalLabel(id){
+  if(id==="jupiter") return languagePair("Utapmohocika","星轮节");
+  if(id==="monakaj") return languagePair("Monakaj","归元节");
+  if(id==="seed") return languagePair("Efeafeşicjet","播种节");
+  return id;
+}
+function nodeLabel(idx){
+  if(calendarLanguage==="suhavian") return NODE_NAMES[idx];
+  if(calendarLanguage==="chinese") return NODE_ZH[idx];
+  return `${NODE_ZH[idx]} · ${NODE_NAMES[idx]}`;
+}
+function renderStaticLabels(){
+  // Topbar button for 16 solar nodes
+  const openNodesText=document.querySelector("#openNodesBtn .btn-text-hide-sm");
+  if(openNodesText) openNodesText.textContent=calendarLanguage==="suhavian"?"16 Xedepäjte":(calendarLanguage==="chinese"?"16阳节":"16阳节");
+  // Quick jumps
+  const jLabel=document.getElementById("jumpJupiterLabel");
+  if(jLabel) jLabel.textContent=calendarLanguage==="suhavian"?"Utapmohocika":(calendarLanguage==="chinese"?"下次星轮节":"Utapmohocika / 星轮节");
+  const mLabel=document.getElementById("jumpMonakajLabel");
+  if(mLabel) mLabel.textContent=calendarLanguage==="suhavian"?"Monakaj":(calendarLanguage==="chinese"?"下次归元节":"Monakaj / 归元节");
+  // Sidebar legend
+  const lJ=document.getElementById("legendJupiter");
+  if(lJ) lJ.textContent=`${languagePair("Utapmohocika","星轮节")}（木星冲日）`;
+  const lM=document.getElementById("legendMonakaj");
+  if(lM) lM.textContent=`${languagePair("Monakaj","归元节")}（一期一日）`;
+  const lSeed=document.getElementById("legendSeed");
+  if(lSeed) lSeed.textContent=festivalLabel("seed");
+  const lN=document.getElementById("legendNode");
+  if(lN) lN.textContent=`${languagePair("Xedepäjte","阳节")}（16节气）`;
+  const lMo=document.getElementById("legendMoon");
+  if(lMo) lMo.textContent=`${languagePair("Udacitijal","月相节点")} · 旬起点`;
+  // Inspector & Modal titles
+  const snLabel=document.getElementById("solarNodeLabel");
+  if(snLabel) snLabel.textContent=languagePair("Xedepäjte","阳节");
+  const nmTitle=document.getElementById("nodesModalTitle");
+  if(nmTitle) nmTitle.textContent=`16 ${languagePair("Xedepäjte","阳节")}`;
+}
+function markersHTML(date, su){
+  let html="";
+  const idx=solarNodeEvent(date);
+  if(idx!==null){
+    const label=calendarLanguage==="bilingual"
+      ? `${NODE_ZH[idx]}<span class="node-suhavian"> · ${NODE_NAMES[idx]}</span>`
+      : (calendarLanguage==="suhavian" ? NODE_NAMES[idx] : NODE_ZH[idx]);
+    html+=`<span class="pill-tag node" title="${nodeLabel(idx)} · ${NODE_NOTES_ZH[idx]}">${label}</span>`;
+  }
+  const key=dateString(date);
+  const jEv=visibleJupiterEvents.find(i=>i.localKey===key);
+  if(jEv) html+=`<span class="pill-tag jupiter" title="${festivalLabel("jupiter")} · ${jEv.instant.toISOString()}">${festivalLabel("jupiter")}</span>`;
+  if(isMonakaj(su)) html+=`<span class="pill-tag monakaj" title="${festivalLabel("monakaj")} · 苏哈维历一期一日">${festivalLabel("monakaj")}</span>`;
+  if(su.month===4 && su.day===4) html+=`<span class="pill-tag seed" title="${festivalLabel("seed")} · 每年第四期第四日">${festivalLabel("seed")}</span>`;
+  const mMatches=visibleMoonEvents.filter(e=>e.localKey===key);
+  for(const e of mMatches){
+    html+=`<span class="pill-tag moon ${e.stageClass}" title="${moonPhaseLabel(e)} · ${formatEventDateTime(e.instant,selectedTimezone)}">${moonPhaseLabel(e)}</span>`;
+  }
+  return html;
+}
+
+function renderMiniCalendar(){
+  const today=todayInZone(selectedTimezone);
+  const title=document.getElementById("miniTitle");
+  const container=document.getElementById("miniDays");
+  container.innerHTML="";
+
+  if(calendarMode==="suhavian"){
+    const s=toSuhavian(selectedDate);
+    title.textContent=`${yearName(s.yearIndex).split(" / ")[0]} · ${monthName(s.month).split(" / ")[0]}`;
+    const start=fromSuhavian(s.cycle,s.yearIndex,s.month,1);
+    const count=monthLengthFor(s.cycle,s.yearIndex,s.month);
+    const offset=weekday(start);
+    for(let i=0;i<offset;i++) container.insertAdjacentHTML("beforeend",`<span class="mini-day empty"></span>`);
+    for(let d=1;d<=count;d++){
+      const g=fromSuhavian(s.cycle,s.yearIndex,s.month,d);
+      const cls="mini-day"+(dateString(g)===dateString(selectedDate)?" selected":"")+(dateString(g)===dateString(today)?" today":"")+(isJupiterNewYear(g,visibleJupiterEvents)?" has-dot":"");
+      const btn=document.createElement("button");
+      btn.className=cls; btn.textContent=d;
+      btn.addEventListener("click",()=>{selectedDate=g;displayMonth={y:g.y,m:g.m};render();});
+      container.appendChild(btn);
+    }
+  }else{
+    title.textContent=`${displayMonth.y}年${displayMonth.m}月`;
+    const first={y:displayMonth.y,m:displayMonth.m,d:1};
+    const count=daysInGregorianMonth(displayMonth.y,displayMonth.m);
+    const offset=weekday(first);
+    for(let i=0;i<offset;i++) container.insertAdjacentHTML("beforeend",`<span class="mini-day empty"></span>`);
+    for(let d=1;d<=count;d++){
+      const g={y:displayMonth.y,m:displayMonth.m,d};
+      const cls="mini-day"+(dateString(g)===dateString(selectedDate)?" selected":"")+(dateString(g)===dateString(today)?" today":"")+(isJupiterNewYear(g,visibleJupiterEvents)?" has-dot":"");
+      const btn=document.createElement("button");
+      btn.className=cls; btn.textContent=d;
+      btn.addEventListener("click",()=>{selectedDate=g;render();});
+      container.appendChild(btn);
+    }
+  }
+}
+
+function renderMainGrid(){
+  const todayStr=dateString(todayInZone(selectedTimezone));
+  const selStr=dateString(selectedDate);
+  const grid=document.getElementById("days");
+  grid.innerHTML="";
+
+  if(calendarMode==="suhavian"){
+    const current=toSuhavian(selectedDate);
+    const monthStart=fromSuhavian(current.cycle,current.yearIndex,current.month,1);
+    const count=monthLengthFor(current.cycle,current.yearIndex,current.month);
+    document.getElementById("monthTitle").textContent=`${yearName(current.yearIndex)} · ${monthName(current.month)}`;
+    document.getElementById("monthMeta").textContent=`${epochName(current.cycle)} · ${current.yearType} · ${count}天`;
+    const offset=weekday(monthStart);
+    for(let i=0;i<offset;i++) grid.insertAdjacentHTML("beforeend",`<div class="day-cell empty"></div>`);
+    for(let d=1;d<=count;d++){
+      const greg=fromSuhavian(current.cycle,current.yearIndex,current.month,d);
+      const su={...current,day:d};
+      const key=dateString(greg);
+      const btn=document.createElement("button");
+      btn.className="day-cell"+(key===selStr?" selected":"")+(key===todayStr?" today":"")+
+        (isJupiterNewYear(greg,visibleJupiterEvents)?" jupiter-new-year-day":"")+
+        (isMonakaj(su)?" monakaj-day":"");
+      btn.innerHTML=`<div class="day-top"><span class="date-main">${d}</span><span class="date-secondary">${greg.m}/${greg.d}</span></div><div class="day-events">${markersHTML(greg,su)}</div>`;
+      btn.addEventListener("click",()=>{selectedDate=greg;displayMonth={y:greg.y,m:greg.m};render();});
+      grid.appendChild(btn);
+    }
+  }else{
+    const first={y:displayMonth.y,m:displayMonth.m,d:1};
+    const firstS=toSuhavian(first);
+    document.getElementById("monthTitle").textContent=`${displayMonth.y}年${displayMonth.m}月`;
+    document.getElementById("monthMeta").textContent=`${epochName(firstS.cycle)} · ${yearName(firstS.yearIndex)} · ${monthName(firstS.month)}（${firstS.monthLength}天）`;
+    const offset=weekday(first), count=daysInGregorianMonth(displayMonth.y,displayMonth.m);
+    for(let i=0;i<offset;i++) grid.insertAdjacentHTML("beforeend",`<div class="day-cell empty"></div>`);
+    for(let d=1;d<=count;d++){
+      const date={y:displayMonth.y,m:displayMonth.m,d};
+      const su=toSuhavian(date);
+      const key=dateString(date);
+      const btn=document.createElement("button");
+      btn.className="day-cell"+(key===selStr?" selected":"")+(key===todayStr?" today":"")+
+        (isJupiterNewYear(date,visibleJupiterEvents)?" jupiter-new-year-day":"")+
+        (isMonakaj(su)?" monakaj-day":"");
+      btn.innerHTML=`<div class="day-top"><span class="date-main">${d}</span><span class="date-secondary">${shortSuhavianDate(su)}</span></div><div class="day-events">${markersHTML(date,su)}</div>`;
+      btn.addEventListener("click",()=>{selectedDate=date;render();});
+      grid.appendChild(btn);
+    }
+  }
+}
+
+function renderNodeList(){
+  const root=document.getElementById("nodeList");
+  root.innerHTML="";
+  const currentIdx=solarNode(selectedDate).idx;
+  NODE_NAMES.forEach((n,i)=>{
+    const active=i===currentIdx;
+    const el=document.createElement("div");
+    el.className="node-card"+(active?" active":"");
+    const heading=calendarLanguage==="suhavian"?n:(calendarLanguage==="chinese"?NODE_ZH[i]:n);
+    const subline=calendarLanguage==="bilingual"?`<div class="zh">${NODE_ZH[i]}</div>`:"";
+    el.innerHTML=`<b>${String(i+1).padStart(2,"0")} · ${heading}</b>
+      ${subline}
+      <small>${(i*22.5).toFixed(1)}° · ${NODE_NOTES_ZH[i]}</small>
+      ${active?'<span class="node-pill">当前所选日</span>':""}`;
+    root.appendChild(el);
+  });
+}
+
+function render(){
+  // Sync segmented buttons
+  document.getElementById("suhavianModeBtn").classList.toggle("active",calendarMode==="suhavian");
+  document.getElementById("gregorianModeBtn").classList.toggle("active",calendarMode==="gregorian");
+  document.getElementById("weekdayLangSu").classList.toggle("active",calendarLanguage==="suhavian");
+  document.getElementById("weekdayLangZh").classList.toggle("active",calendarLanguage==="chinese");
+  document.getElementById("weekdayLangBi").classList.toggle("active",calendarLanguage==="bilingual");
+
+  renderStaticLabels();
+
+  try{
+    const range=visibleCalendarRange();
+    visibleJupiterEvents=jupiterEventsForRange(range.start,range.end,selectedTimezone);
+    visibleMoonEvents=moonEventsForRange(range.start,range.end,selectedTimezone);
+  }catch(e){visibleJupiterEvents=[];visibleMoonEvents=[];}
+
+  // Weekdays header
+  const wBar=document.getElementById("weekdays");
+  wBar.innerHTML="";
+  WEEKDAYS.forEach((n,i)=>{
+    const d=document.createElement("div");
+    d.className="weekday-cell"+(i>=5?" weekend":"");
+    d.textContent=weekdayLabelFor(i);
+    d.title=`${n} · ${WEEKDAY_ZH[i]}`;
+    wBar.appendChild(d);
+  });
+
+  renderMainGrid();
+  renderMiniCalendar();
+  renderNodeList();
+
+  // Inspector
+  const s=toSuhavian(selectedDate), wd=weekday(selectedDate), moon=lunarInfoForDate(selectedDate,selectedTimezone), sun=solarNode(selectedDate);
+  document.getElementById("selectedGregorian").textContent=formatGregorian(selectedDate,selectedTimezone);
+  document.getElementById("weekdayLabel").textContent=weekdayLabelFor(wd);
+  document.getElementById("selectedSuhavian").textContent=shortSuhavianDate(s);
+  document.getElementById("cycleLabel").textContent=fullSuhavianDate(s);
+  document.getElementById("yearType").textContent=s.yearType;
+  document.getElementById("dayOfYear").textContent=`第${s.dayOfYear}天 / ${s.yearLength}天`;
+  document.getElementById("monthLength").textContent=`${s.monthLength}天`;
+  document.getElementById("weekdayValue").textContent=weekdayLabelFor(wd);
+  document.getElementById("lunarFortnight").textContent=moon.error||`${languagePair(moon.stageSu,moon.stage)}${moon.last?` · ${moon.last.name}起`:""}`;
+
+  renderMoonSvg(moon.angle);
+  document.getElementById("moonPhaseTitle").textContent=moon.error||moon.phaseName;
+  document.getElementById("moonPhaseDetail").textContent=moon.error?"—":`黄经差 ${moon.angle.toFixed(1)}° · 照明 ${(moon.illumination*100).toFixed(0)}%`;
+
+  const nodeEv=solarNodeEvent(selectedDate);
+  document.getElementById("solarNode").textContent=nodeEv===null?nodeLabel(sun.idx):`今日交节：${nodeLabel(nodeEv)}`;
+  document.getElementById("moonNextEvent").textContent=moon.next?`${moonPhaseLabel(moon.next)} · ${formatEventDateTime(moon.next.instant,selectedTimezone)}`:(moon.error||"—");
+
+  // Festivals
+  const fests=[];
+  if(isMonakaj(s)) fests.push(festivalLabel("monakaj"));
+  if(s.month===4 && s.day===4) fests.push(festivalLabel("seed"));
+  if(visibleJupiterEvents.some(e=>e.localKey===dateString(selectedDate))) fests.push(festivalLabel("jupiter"));
+  document.getElementById("jupiterSelectedStatus").textContent=fests.length?fests.join(" · "):"无特殊节日";
+
+  // Quick hints & Jupiter
+  const today=todayInZone(selectedTimezone);
+  document.getElementById("jumpTodayHint").textContent=`${today.m}/${today.d}`;
+  const nextM=nextMonakajAfter(today);
+  document.getElementById("jumpMonakajHint").textContent=`${nextM.y}/${nextM.m}/${nextM.d}`;
+  document.getElementById("sidebarTzHint").textContent=`时区：${selectedTimezone}`;
+  document.getElementById("timezoneStatus").textContent=`当前显示时区：${selectedTimezone}`;
+
+  try{
+    const nextJ=searchNextJupiterOpposition(new Date());
+    nextJupiterCache=nextJ;
+    const localJ=partsInZone(nextJ,selectedTimezone);
+    const suJ=toSuhavian(localJ);
+    document.getElementById("jupiterNextDate").textContent=formatEventDateTime(nextJ,selectedTimezone);
+    document.getElementById("jupiterNextSuhavian").textContent=shortSuhavianDate(suJ);
+    document.getElementById("jupiterNextSuhavian").title=fullSuhavianDate(suJ);
+    document.getElementById("jumpJupiterHint").textContent=`${localJ.y}/${localJ.m}/${localJ.d}`;
+    document.getElementById("jupiterEngineStatus").textContent="Astronomy Engine 本地计算：太阳黄经、月相事件与木星冲日。天文事件按所选时区归属当地日期。";
+  }catch(e){
+    document.getElementById("jupiterNextDate").textContent="暂不可用";
+    document.getElementById("jupiterNextSuhavian").textContent="—";
+    document.getElementById("jumpJupiterHint").textContent="不可用";
+    document.getElementById("jupiterEngineStatus").textContent=e.message||"木星冲日计算失败。";
+  }
+}
+
+function changeMonth(delta){
+  if(calendarMode==="suhavian"){
+    const s=toSuhavian(selectedDate);
+    const t=shiftSuhavianMonth(s,delta);
+    const max=monthLengthFor(t.cycle,t.year,t.month);
+    selectedDate=fromSuhavian(t.cycle,t.year,t.month,Math.min(s.day,max));
+    displayMonth={y:selectedDate.y,m:selectedDate.m};
+  }else{
+    const n=addMonth(displayMonth.y,displayMonth.m,delta);
+    displayMonth=n;
+    selectedDate={y:n.y,m:n.m,d:Math.min(selectedDate.d,daysInGregorianMonth(n.y,n.m))};
+  }
+  render();
+}
+
+function jumpToDate(date){
+  selectedDate=date;
+  displayMonth={y:date.y,m:date.m};
+  render();
+}
+
+/* ===== 交互与事件绑定 ===== */
+const appEl=document.getElementById("app");
+// Collapse drawers by default on small screens
+if(window.innerWidth<=820) appEl.classList.add("sidebar-collapsed");
+if(window.innerWidth<=1060) appEl.classList.add("inspector-collapsed");
+
+document.getElementById("toggleSidebarBtn").addEventListener("click",()=>{
+  appEl.classList.toggle("sidebar-collapsed");
+  document.getElementById("toggleSidebarBtn").classList.toggle("active",!appEl.classList.contains("sidebar-collapsed"));
+});
+document.getElementById("toggleInspectorBtn").addEventListener("click",()=>{
+  appEl.classList.toggle("inspector-collapsed");
+  document.getElementById("toggleInspectorBtn").classList.toggle("active",!appEl.classList.contains("inspector-collapsed"));
+});
+document.getElementById("sidebarBackdrop").addEventListener("click",()=>appEl.classList.add("sidebar-collapsed"));
+document.getElementById("inspectorBackdrop").addEventListener("click",()=>appEl.classList.add("inspector-collapsed"));
+
+document.getElementById("prevBtn").addEventListener("click",()=>changeMonth(-1));
+document.getElementById("nextBtn").addEventListener("click",()=>changeMonth(1));
+document.getElementById("miniPrevBtn").addEventListener("click",()=>changeMonth(-1));
+document.getElementById("miniNextBtn").addEventListener("click",()=>changeMonth(1));
+
+document.getElementById("suhavianModeBtn").addEventListener("click",()=>{calendarMode="suhavian";render();});
+document.getElementById("gregorianModeBtn").addEventListener("click",()=>{calendarMode="gregorian";displayMonth={y:selectedDate.y,m:selectedDate.m};render();});
+document.getElementById("weekdayLangSu").addEventListener("click",()=>{calendarLanguage="suhavian";render();});
+document.getElementById("weekdayLangZh").addEventListener("click",()=>{calendarLanguage="chinese";render();});
+document.getElementById("weekdayLangBi").addEventListener("click",()=>{calendarLanguage="bilingual";render();});
+
+document.getElementById("todayBtn").addEventListener("click",()=>jumpToDate(todayInZone(selectedTimezone)));
+document.getElementById("jumpTodayBtn").addEventListener("click",()=>jumpToDate(todayInZone(selectedTimezone)));
+document.getElementById("jumpNextMonakajBtn").addEventListener("click",()=>{
+  const d=nextMonakajAfter(todayInZone(selectedTimezone));
+  jumpToDate(d);
+  showToast(`已跳转至下一次${festivalLabel("monakaj")}：${d.y}-${d.m}-${d.d}`);
+});
+document.getElementById("jumpNextJupiterBtn").addEventListener("click",()=>{
+  if(!nextJupiterCache){showToast("Astronomy Engine 尚未就绪");return;}
+  const d=partsInZone(nextJupiterCache,selectedTimezone);
+  jumpToDate(d);
+  showToast(`已跳转至下一次${festivalLabel("jupiter")}：${d.y}-${d.m}-${d.d}`);
+});
+document.getElementById("jumpNextJupiterBtn").addEventListener("click",()=>{
+  if(!nextJupiterCache){showToast("Astronomy Engine 尚未就绪");return;}
+  const d=partsInZone(nextJupiterCache,selectedTimezone);
+  jumpToDate(d);
+  showToast(`已跳转至下一次木星冲日：${d.y}-${d.m}-${d.d}`);
+});
+
+// Modals
+function openModal(id){document.getElementById(id).hidden=false;}
+function closeModal(id){document.getElementById(id).hidden=true;}
+document.getElementById("openSettingsBtn").addEventListener("click",()=>openModal("settingsModal"));
+document.getElementById("openNodesBtn").addEventListener("click",()=>openModal("nodesModal"));
+document.getElementById("openRulesBtn").addEventListener("click",()=>openModal("rulesModal"));
+document.querySelectorAll("[data-close-modal]").forEach(btn=>{
+  btn.addEventListener("click",()=>closeModal(btn.getAttribute("data-close-modal")));
+});
+document.querySelectorAll(".modal-backdrop").forEach(bd=>{
+  bd.addEventListener("click",e=>{if(e.target===bd) bd.hidden=true;});
+});
+
+document.getElementById("timezoneMode").addEventListener("change",e=>{
+  document.getElementById("customTimezoneWrap").hidden=e.target.value!=="custom";
+});
+document.getElementById("applyTimezone").addEventListener("click",()=>{
+  const mode=document.getElementById("timezoneMode").value;
+  let zone;
+  if(mode==="auto") zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+  else if(mode==="capital") zone=CAPITAL_TIMEZONE;
+  else zone=document.getElementById("customTimezone").value.trim();
+  try{
+    new Intl.DateTimeFormat("en-US",{timeZone:zone}).format(new Date());
+    selectedTimezone=zone; timezoneMode=mode;
+    jumpToDate(todayInZone(zone));
+    closeModal("settingsModal");
+    showToast(`已切换时区至 ${zone}`);
+  }catch(e){showToast("无法识别该时区，请输入有效的 IANA 时区（如 Asia/Shanghai）。");}
+});
+
+// Keyboard Navigation
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT"||e.target.tagName==="TEXTAREA") return;
+  if(e.key==="Escape"){
+    document.querySelectorAll(".modal-backdrop").forEach(m=>m.hidden=true);
+    return;
+  }
+  const anyModalOpen=Array.from(document.querySelectorAll(".modal-backdrop")).some(m=>!m.hidden);
+  if(anyModalOpen) return;
+
+  if(e.key==="ArrowLeft"){e.preventDefault();jumpToDate(addDays(selectedDate,-1));}
+  else if(e.key==="ArrowRight"){e.preventDefault();jumpToDate(addDays(selectedDate,1));}
+  else if(e.key==="ArrowUp"){e.preventDefault();jumpToDate(addDays(selectedDate,-7));}
+  else if(e.key==="ArrowDown"){e.preventDefault();jumpToDate(addDays(selectedDate,7));}
+  else if(e.key==="PageUp"){e.preventDefault();changeMonth(-1);}
+  else if(e.key==="PageDown"){e.preventDefault();changeMonth(1);}
+});
+
+render();
+</script>
+</body>
+</html>
